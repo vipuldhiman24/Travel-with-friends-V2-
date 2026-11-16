@@ -86,6 +86,14 @@ Please share a customized package itinerary and budget estimate.`;
 
     openWhatsApp(message);
 
+    setSuccessData({
+      name: formData.fullName,
+      phone: formData.phone,
+      destination: formData.destination,
+      service: `Custom Holiday Package (${formData.travelers} Pax)`
+    });
+    setSuccessModalOpen(true);
+
     saveLead({
       sourcePage: 'TripPackages',
       enquiryType: 'Custom Holiday Package Request (WhatsApp)',

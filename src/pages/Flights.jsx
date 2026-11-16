@@ -99,6 +99,14 @@ Please share the best flight options and quotes.`;
 
     openWhatsApp(message);
 
+    setSuccessData({
+      name: formData.name,
+      phone: formData.phone,
+      destination: `${formData.from} ➔ ${formData.to}`,
+      service: 'Flight Booking Enquiry (WhatsApp)'
+    });
+    setSuccessModalOpen(true);
+
     saveLead({
       sourcePage: 'Flights',
       enquiryType: 'Flight Booking Enquiry (WhatsApp)',

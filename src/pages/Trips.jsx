@@ -82,6 +82,14 @@ Please share availability and group discount details.`;
 
     openWhatsApp(message);
 
+    setSuccessData({
+      name: formData.name,
+      phone: formData.phone,
+      destination: pkg.location,
+      service: `${pkg.title} (${pkg.duration})`
+    });
+    setSuccessModalOpen(true);
+
     saveLead({
       sourcePage: 'Trips',
       enquiryType: 'Package Detail Enquiry (WhatsApp)',

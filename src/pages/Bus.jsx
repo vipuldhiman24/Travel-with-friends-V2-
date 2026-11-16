@@ -84,6 +84,14 @@ Please share bus availability, timings, and ticket/charter rates.`;
 
     openWhatsApp(message);
 
+    setSuccessData({
+      name: formData.name,
+      phone: formData.phone,
+      destination: `${formData.from} ➔ ${formData.to}`,
+      service: `Bus Booking (${busType})`
+    });
+    setSuccessModalOpen(true);
+
     saveLead({
       sourcePage: 'Bus',
       enquiryType: 'Bus Booking / Charter Enquiry (WhatsApp)',

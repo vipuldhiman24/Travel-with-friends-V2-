@@ -87,6 +87,14 @@ Please share available hotel deals and group discount rates.`;
 
     openWhatsApp(message);
 
+    setSuccessData({
+      name: formData.name,
+      phone: formData.phone,
+      destination: formData.destination,
+      service: `Hotel Stay (${formData.stayType} · ${formData.rooms} Rooms)`
+    });
+    setSuccessModalOpen(true);
+
     saveLead({
       sourcePage: 'Hotels',
       enquiryType: 'Hotel Accommodation Enquiry (WhatsApp)',

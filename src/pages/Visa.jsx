@@ -62,6 +62,14 @@ Please share the document checklist, processing timeline, and visa fees.`;
 
     openWhatsApp(message);
 
+    setSuccessData({
+      name: formData.name,
+      phone: formData.phone,
+      destination: formData.destination,
+      service: `Visa Assistance (${formData.purpose})`
+    });
+    setSuccessModalOpen(true);
+
     saveLead({
       sourcePage: 'Visa',
       enquiryType: 'Visa Consultation Enquiry (WhatsApp)',

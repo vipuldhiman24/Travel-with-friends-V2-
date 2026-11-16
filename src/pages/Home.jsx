@@ -68,6 +68,16 @@ export default function Home() {
     const customerName = formData.name?.trim() || 'Traveler';
     const customerPhone = formData.phone?.trim() || 'Direct Inquiry';
     const customerDest = formData.destination?.trim() || 'Custom Plan / Flexible';
+    const serviceName = `Custom Trip (${formData.style || 'Leisure'} · ${formData.duration || 'Flexible'})`;
+
+    // Immediately present the branded Success Popup to the customer
+    setSuccessData({
+      name: customerName,
+      phone: customerPhone,
+      destination: customerDest,
+      service: serviceName
+    });
+    setSuccessModalOpen(true);
 
     sendTripEnquiry({
       ...formData,
@@ -155,11 +165,16 @@ export default function Home() {
           email: '',
         });
       } else {
-        alert(result?.error || 'Unable to submit your enquiry to Firestore. Please check your connection or call us directly.');
+        const errorMsg = result?.error || 'Unable to submit your enquiry to Firestore.';
+        if (errorMsg.includes('PERMISSION_DENIED') || errorMsg.includes('permission-denied')) {
+          alert('Firestore permissions pending: Please publish firestore.rules in Firebase Console. You can also reach us directly at +91 88517 22264 / WhatsApp.');
+        } else {
+          alert(`Submission failed: ${errorMsg}. Please check your connection or call us directly at +91 88517 22264.`);
+        }
       }
     } catch (err) {
       console.error('saveLead error:', err);
-      alert('Unable to submit your enquiry to Firestore. Please check your connection or call us directly.');
+      alert('Unable to submit your enquiry to Firestore. Please check your connection or call us directly at +91 88517 22264.');
     } finally {
       setIsSubmitting(false);
     }
