@@ -19,17 +19,21 @@ export default function Admin() {
   const [selectedLead, setSelectedLead] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  const [firestoreError, setFirestoreError] = useState(null);
+
   const loadData = async () => {
     setLoading(true);
+    setFirestoreError(null);
     try {
       const [leadsData, packagesData] = await Promise.all([
         fetchLeads(),
         fetchPackagesAdmin()
       ]);
-      setLeads(leadsData);
-      setPackages(packagesData);
+      setLeads(leadsData || []);
+      setPackages(packagesData || []);
     } catch (err) {
-      console.error("Error loading admin data:", err);
+      console.error("Error loading admin data from Firestore:", err);
+      setFirestoreError(err.message || 'Could not connect to Firestore database.');
     } finally {
       setLoading(false);
     }
@@ -229,6 +233,24 @@ export default function Admin() {
 
         {/* Main Content Area */}
         <main className="flex-1 p-4 sm:p-8 lg:p-10 overflow-x-hidden">
+          {firestoreError && (
+            <div className="mb-6 p-4 rounded-2xl bg-red-950/60 border border-red-500/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-red-200 text-xs sm:text-sm">
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-red-400 text-xl shrink-0">error</span>
+                <div>
+                  <strong className="font-bold text-white block">Firestore Connection Error</strong>
+                  <span>{firestoreError}</span>
+                </div>
+              </div>
+              <button
+                onClick={loadData}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shrink-0 transition-colors shadow"
+              >
+                Retry Connection
+              </button>
+            </div>
+          )}
+
           {loading ? (
             <div className="flex flex-col items-center justify-center py-24 text-gray-400">
               <span className="animate-spin material-symbols-outlined text-4xl text-primary mb-3">

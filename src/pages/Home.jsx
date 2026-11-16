@@ -47,16 +47,18 @@ export default function Home() {
   };
 
   const isFormValid = Boolean(
+    formData.name?.trim() &&
     formData.phone?.trim() &&
     formData.phone.trim().replace(/\D/g, '').length >= 10 &&
     (!formData.travelDate || formData.travelDate >= todayStr)
   );
 
   const getValidationMessage = () => {
-    if (formData.travelDate && formData.travelDate < todayStr) return 'Travel date cannot be in the past.';
+    if (!formData.name?.trim()) return 'Please enter your name.';
     if (!formData.phone?.trim() || formData.phone.trim().replace(/\D/g, '').length < 10) {
       return 'Please enter a valid 10-digit phone number.';
     }
+    if (formData.travelDate && formData.travelDate < todayStr) return 'Travel date cannot be in the past.';
     return '';
   };
 
@@ -66,16 +68,6 @@ export default function Home() {
     const customerName = formData.name?.trim() || 'Traveler';
     const customerPhone = formData.phone?.trim() || 'Direct Inquiry';
     const customerDest = formData.destination?.trim() || 'Custom Plan / Flexible';
-    const serviceName = `Custom Trip (${formData.style || 'Leisure'} · ${formData.duration || 'Flexible'})`;
-
-    // Immediately present the branded Success Popup to the customer
-    setSuccessData({
-      name: customerName,
-      phone: customerPhone,
-      destination: customerDest,
-      service: serviceName
-    });
-    setSuccessModalOpen(true);
 
     sendTripEnquiry({
       ...formData,
@@ -84,29 +76,37 @@ export default function Home() {
       destination: customerDest
     });
 
-    const payload = {
-      sourcePage: 'Home',
-      enquiryType: 'Custom Trip Plan (WhatsApp)',
-      name: customerName,
-      phone: customerPhone,
-      email: formData.email?.trim() || '',
-      destination: customerDest,
-      travelDate: formData.travelDate || 'Flexible',
-      duration: formData.duration || 'Flexible',
-      travelers: formData.travelers || 2,
-      travellers: formData.travelers || 2,
-      style: formData.style || 'Leisure',
-      requests: formData.requests || ''
-    };
+    if (customerName && customerPhone.replace(/\D/g, '').length >= 10) {
+      const payload = {
+        sourcePage: 'Home',
+        enquiryType: 'Custom Trip Plan (WhatsApp)',
+        name: customerName,
+        phone: customerPhone,
+        email: formData.email?.trim() || '',
+        destination: customerDest,
+        travelDate: formData.travelDate || 'Flexible',
+        duration: formData.duration || 'Flexible',
+        travelers: formData.travelers || 2,
+        travellers: formData.travelers || 2,
+        style: formData.style || 'Leisure',
+        requests: formData.requests || ''
+      };
 
-    saveLead(payload).catch((err) => console.warn('saveLead warning:', err));
+      saveLead(payload).catch((err) => console.warn('saveLead warning:', err));
+    }
   };
 
   const handleDropNumber = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
+    if (isSubmitting) return;
 
-    const customerName = formData.name?.trim() || 'Traveler';
+    const customerName = formData.name?.trim();
     const customerPhone = formData.phone?.trim();
+
+    if (!customerName) {
+      alert('Please enter your name.');
+      return;
+    }
 
     if (!customerPhone || customerPhone.replace(/\D/g, '').length < 10) {
       alert('Please enter a valid 10-digit mobile number so our team can reach out.');
@@ -116,15 +116,6 @@ export default function Home() {
     setIsSubmitting(true);
     const customerDest = formData.destination?.trim() || 'Custom Plan / Flexible';
     const serviceName = `Custom Trip (${formData.style || 'Leisure'} · ${formData.duration || 'Flexible'})`;
-
-    // Immediately present the branded Success Popup to the customer
-    setSuccessData({
-      name: customerName,
-      phone: customerPhone,
-      destination: customerDest,
-      service: serviceName
-    });
-    setSuccessModalOpen(true);
 
     const payload = {
       sourcePage: 'Home',
@@ -142,9 +133,33 @@ export default function Home() {
     };
 
     try {
-      await saveLead(payload);
+      const result = await saveLead(payload);
+      if (result && result.success) {
+        setSuccessData({
+          name: customerName,
+          phone: customerPhone,
+          destination: customerDest,
+          service: serviceName
+        });
+        setSuccessModalOpen(true);
+        // Only reset form on confirmed Firestore success
+        setFormData({
+          destination: '',
+          travelDate: '',
+          travelers: 2,
+          duration: '3–5 Days',
+          style: 'Leisure',
+          requests: '',
+          name: '',
+          phone: '',
+          email: '',
+        });
+      } else {
+        alert(result?.error || 'Unable to submit your enquiry to Firestore. Please check your connection or call us directly.');
+      }
     } catch (err) {
-      console.warn('saveLead error:', err);
+      console.error('saveLead error:', err);
+      alert('Unable to submit your enquiry to Firestore. Please check your connection or call us directly.');
     } finally {
       setIsSubmitting(false);
     }

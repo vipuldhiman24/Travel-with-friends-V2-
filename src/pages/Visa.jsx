@@ -62,14 +62,6 @@ Please share the document checklist, processing timeline, and visa fees.`;
 
     openWhatsApp(message);
 
-    setSuccessData({
-      name: formData.name,
-      phone: formData.phone,
-      destination: formData.destination,
-      service: `Visa (${formData.purpose}) (WhatsApp)`
-    });
-    setSuccessModalOpen(true);
-
     saveLead({
       sourcePage: 'Visa',
       enquiryType: 'Visa Consultation Enquiry (WhatsApp)',
@@ -90,13 +82,6 @@ Please share the document checklist, processing timeline, and visa fees.`;
     if (!isFormValid || isSubmitting) return;
 
     setIsSubmitting(true);
-    setSuccessData({
-      name: formData.name,
-      phone: formData.phone,
-      destination: formData.destination,
-      service: `Visa (${formData.purpose})`
-    });
-    setSuccessModalOpen(true);
 
     const payload = {
       sourcePage: 'Visa',
@@ -113,9 +98,32 @@ Please share the document checklist, processing timeline, and visa fees.`;
     };
 
     try {
-      await saveLead(payload);
+      const result = await saveLead(payload);
+      if (result && result.success) {
+        setSuccessData({
+          name: formData.name,
+          phone: formData.phone,
+          destination: formData.destination,
+          service: `Visa (${formData.purpose})`
+        });
+        setSuccessModalOpen(true);
+        // Reset form fields on confirmed Firestore success
+        setFormData({
+          destination: '',
+          passportCountry: 'India',
+          purpose: 'Tourist / Leisure',
+          travelDate: '',
+          travelers: 1,
+          name: '',
+          phone: '',
+          email: '',
+        });
+      } else {
+        alert(result?.error || 'Unable to submit your visa enquiry to Firestore. Please check your connection or call us directly.');
+      }
     } catch (err) {
-      console.warn('saveLead error:', err);
+      console.error('saveLead error:', err);
+      alert('Unable to submit your visa enquiry to Firestore. Please check your connection or call us directly.');
     } finally {
       setIsSubmitting(false);
     }

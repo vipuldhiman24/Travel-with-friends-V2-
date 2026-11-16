@@ -87,14 +87,6 @@ Please share available hotel deals and group discount rates.`;
 
     openWhatsApp(message);
 
-    setSuccessData({
-      name: formData.name,
-      phone: formData.phone,
-      destination: formData.destination,
-      service: `Hotel Stay (${formData.hotelRating}) (WhatsApp)`
-    });
-    setSuccessModalOpen(true);
-
     saveLead({
       sourcePage: 'Hotels',
       enquiryType: 'Hotel Accommodation Enquiry (WhatsApp)',
@@ -118,13 +110,6 @@ Please share available hotel deals and group discount rates.`;
     if (!isFormValid || isSubmitting) return;
 
     setIsSubmitting(true);
-    setSuccessData({
-      name: formData.name,
-      phone: formData.phone,
-      destination: formData.destination,
-      service: `Hotel Stay (${formData.hotelRating})`
-    });
-    setSuccessModalOpen(true);
 
     const payload = {
       sourcePage: 'Hotels',
@@ -144,9 +129,34 @@ Please share available hotel deals and group discount rates.`;
     };
 
     try {
-      await saveLead(payload);
+      const result = await saveLead(payload);
+      if (result && result.success) {
+        setSuccessData({
+          name: formData.name,
+          phone: formData.phone,
+          destination: formData.destination,
+          service: `Hotel Stay (${formData.hotelRating})`
+        });
+        setSuccessModalOpen(true);
+        // Reset form fields on confirmed Firestore success
+        setFormData({
+          destination: '',
+          checkIn: '',
+          checkOut: '',
+          guests: 2,
+          rooms: 1,
+          hotelRating: '3 Star',
+          stayType: 'Hotel',
+          name: '',
+          phone: '',
+          email: '',
+        });
+      } else {
+        alert(result?.error || 'Unable to submit your hotel enquiry to Firestore. Please check your connection or call us directly.');
+      }
     } catch (err) {
-      console.warn('saveLead error:', err);
+      console.error('saveLead error:', err);
+      alert('Unable to submit your hotel enquiry to Firestore. Please check your connection or call us directly.');
     } finally {
       setIsSubmitting(false);
     }

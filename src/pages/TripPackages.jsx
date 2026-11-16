@@ -86,14 +86,6 @@ Please share a customized package itinerary and budget estimate.`;
 
     openWhatsApp(message);
 
-    setSuccessData({
-      name: formData.fullName,
-      phone: formData.phone,
-      destination: formData.destination,
-      service: `Package Plan (${formData.travelers} Pax) (WhatsApp)`
-    });
-    setSuccessModalOpen(true);
-
     saveLead({
       sourcePage: 'TripPackages',
       enquiryType: 'Custom Holiday Package Request (WhatsApp)',
@@ -115,13 +107,6 @@ Please share a customized package itinerary and budget estimate.`;
     if (!isFormValid || isSubmitting) return;
 
     setIsSubmitting(true);
-    setSuccessData({
-      name: formData.fullName,
-      phone: formData.phone,
-      destination: formData.destination,
-      service: `Package Plan (${formData.travelers} Pax · ${formData.budget || 'Flexible'})`
-    });
-    setSuccessModalOpen(true);
 
     const payload = {
       sourcePage: 'TripPackages',
@@ -139,9 +124,31 @@ Please share a customized package itinerary and budget estimate.`;
     };
 
     try {
-      await saveLead(payload);
+      const result = await saveLead(payload);
+      if (result && result.success) {
+        setSuccessData({
+          name: formData.fullName,
+          phone: formData.phone,
+          destination: formData.destination,
+          service: `Package Plan (${formData.travelers} Pax · ${formData.budget || 'Flexible'})`
+        });
+        setSuccessModalOpen(true);
+        // Reset form fields on confirmed Firestore success
+        setFormData({
+          fullName: '',
+          destination: '',
+          preferredTravelDate: '',
+          travelers: 2,
+          budget: '',
+          phone: '',
+          email: '',
+        });
+      } else {
+        alert(result?.error || 'Unable to submit your package enquiry to Firestore. Please check your connection or call us directly.');
+      }
     } catch (err) {
-      console.warn('saveLead error:', err);
+      console.error('saveLead error:', err);
+      alert('Unable to submit your package enquiry to Firestore. Please check your connection or call us directly.');
     } finally {
       setIsSubmitting(false);
     }

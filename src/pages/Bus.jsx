@@ -84,14 +84,6 @@ Please share bus availability, timings, and ticket/charter rates.`;
 
     openWhatsApp(message);
 
-    setSuccessData({
-      name: formData.name,
-      phone: formData.phone,
-      destination: `${formData.from} ➔ ${formData.to}`,
-      service: `Bus (${busType}) (WhatsApp)`
-    });
-    setSuccessModalOpen(true);
-
     saveLead({
       sourcePage: 'Bus',
       enquiryType: 'Bus Booking / Charter Enquiry (WhatsApp)',
@@ -115,13 +107,6 @@ Please share bus availability, timings, and ticket/charter rates.`;
     if (!isFormValid || isSubmitting) return;
 
     setIsSubmitting(true);
-    setSuccessData({
-      name: formData.name,
-      phone: formData.phone,
-      destination: `${formData.from} ➔ ${formData.to}`,
-      service: `Bus (${busType})`
-    });
-    setSuccessModalOpen(true);
 
     const payload = {
       sourcePage: 'Bus',
@@ -141,9 +126,32 @@ Please share bus availability, timings, and ticket/charter rates.`;
     };
 
     try {
-      await saveLead(payload);
+      const result = await saveLead(payload);
+      if (result && result.success) {
+        setSuccessData({
+          name: formData.name,
+          phone: formData.phone,
+          destination: `${formData.from} ➔ ${formData.to}`,
+          service: `Bus (${busType})`
+        });
+        setSuccessModalOpen(true);
+        // Reset form fields on confirmed Firestore success
+        setFormData({
+          from: '',
+          to: '',
+          departureDate: '',
+          returnDate: '',
+          passengers: 1,
+          name: '',
+          phone: '',
+          email: '',
+        });
+      } else {
+        alert(result?.error || 'Unable to submit your bus enquiry to Firestore. Please check your connection or call us directly.');
+      }
     } catch (err) {
-      console.warn('saveLead error:', err);
+      console.error('saveLead error:', err);
+      alert('Unable to submit your bus enquiry to Firestore. Please check your connection or call us directly.');
     } finally {
       setIsSubmitting(false);
     }

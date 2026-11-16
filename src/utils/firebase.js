@@ -243,69 +243,71 @@ function saveLocalPackages(packages) {
 
 /**
  * Save customer enquiry lead to Firestore 'leads' collection
+ * Authoritative save operation: awaits Firestore addDoc directly.
+ * Returns { success: true, id: docRef.id } ONLY after Firestore confirms.
+ * On failure, returns { success: false, error: err.message }.
  */
 export async function saveLead(leadData) {
-  const localLead = {
-    ...leadData,
-    id: 'lead_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-    status: 'new',
-    createdAt: new Date().toISOString()
-  };
+  const cleanName = (leadData.name || '').trim();
+  const cleanPhone = (leadData.phone || '').trim();
+  const cleanSourcePage = (leadData.sourcePage || 'Website').trim();
 
-  // 1. Immediately cache locally so the lead is NEVER lost and admin always has it
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const existing = getStoredLeads();
-      localStorage.setItem(LOCAL_LEADS_KEY, JSON.stringify([localLead, ...existing]));
-    }
-  } catch (e) {
-    console.warn("Could not cache lead to localStorage:", e);
+  if (!cleanName || cleanPhone.length < 10) {
+    return {
+      success: false,
+      error: 'Name and a valid 10-digit phone number are required.'
+    };
   }
 
-  // 2. Try pushing to Firestore with a fast 2000ms race timeout
-  // If Firestore is offline or DNS/network is unavailable, it won't hang the UI!
-  let firestoreId = null;
+  const payload = {
+    ...leadData,
+    name: cleanName,
+    phone: cleanPhone,
+    sourcePage: cleanSourcePage,
+    status: 'new',
+    createdAt: serverTimestamp()
+  };
+
+  // Strip undefined values to avoid Firestore serialization errors
+  Object.keys(payload).forEach((key) => {
+    if (payload[key] === undefined) {
+      delete payload[key];
+    }
+  });
+
   try {
     const leadsCol = collection(db, 'leads');
-    const firestorePromise = addDoc(leadsCol, {
-      ...leadData,
-      status: 'new',
-      createdAt: serverTimestamp()
-    });
+    const docRef = await addDoc(leadsCol, payload);
 
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Firestore write timeout')), 2000)
-    );
-
-    const docRef = await Promise.race([firestorePromise, timeoutPromise]);
-    firestoreId = docRef.id;
-    localLead.id = docRef.id;
+    return {
+      success: true,
+      id: docRef.id,
+      lead: {
+        ...payload,
+        id: docRef.id,
+        createdAt: new Date().toISOString()
+      }
+    };
   } catch (err) {
-    console.warn("Firestore addDoc backgrounded or unavailable:", err.message);
+    console.error("Firestore saveLead failed:", err);
+    return {
+      success: false,
+      error: err.message || 'Failed to save enquiry to Firestore.'
+    };
   }
-
-  return {
-    success: true,
-    id: firestoreId || localLead.id,
-    lead: localLead
-  };
 }
 
 /**
  * Fetch all leads for Admin Dashboard
+ * Firestore is the authoritative source.
+ * Sorts confirmed leads newest first.
  */
 export async function fetchLeads() {
-  const localLeads = getStoredLeads();
-
   try {
     const leadsCol = collection(db, 'leads');
     const snapshot = await getDocs(leadsCol);
 
-    if (snapshot.empty) {
-      return localLeads;
-    }
-
-    const firestoreLeads = snapshot.docs.map((d) => {
+    const leads = snapshot.docs.map((d) => {
       const data = d.data();
       let createdStr = new Date().toISOString();
       if (data.createdAt?.toDate) {
@@ -321,25 +323,17 @@ export async function fetchLeads() {
       };
     });
 
-    // Merge Firestore leads with local leads (deduplicating by ID or phone+time)
-    const combined = [...firestoreLeads];
-    for (const loc of localLeads) {
-      if (!combined.some((c) => c.id === loc.id)) {
-        combined.push(loc);
-      }
-    }
-
-    // Sort newest first
-    combined.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-    return combined;
+    leads.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    return leads;
   } catch (err) {
-    console.warn("fetchLeads error (reading local queue):", err.message);
-    return localLeads.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    console.error("fetchLeads Firestore error:", err);
+    throw err;
   }
 }
 
 /**
- * Update a lead's status in Firestore & Local storage
+ * Update a lead's status in Firestore
+ * Propagates failure if Firestore rejects the update.
  */
 export async function updateLeadStatus(leadId, newStatus) {
   try {
@@ -348,34 +342,32 @@ export async function updateLeadStatus(leadId, newStatus) {
       status: newStatus,
       updatedAt: serverTimestamp()
     });
+    return { success: true, id: leadId, status: newStatus };
   } catch (err) {
-    console.warn("Firestore updateDoc for lead failed:", err.message);
+    console.error("Firestore updateLeadStatus error:", err);
+    return {
+      success: false,
+      error: err.message || 'Failed to update lead status in Firestore.'
+    };
   }
-
-  // Update in local storage
-  const local = getStoredLeads();
-  const updated = local.map((l) => (l.id === leadId ? { ...l, status: newStatus } : l));
-  localStorage.setItem(LOCAL_LEADS_KEY, JSON.stringify(updated));
-
-  return { success: true, id: leadId, status: newStatus };
 }
 
 /**
- * Delete a lead
+ * Delete a lead in Firestore
+ * Propagates failure if Firestore rejects the deletion.
  */
 export async function deleteLead(leadId) {
   try {
     const docRef = doc(db, 'leads', leadId);
     await deleteDoc(docRef);
+    return { success: true, id: leadId };
   } catch (err) {
-    console.warn("Firestore deleteDoc for lead failed:", err.message);
+    console.error("Firestore deleteLead error:", err);
+    return {
+      success: false,
+      error: err.message || 'Failed to delete lead from Firestore.'
+    };
   }
-
-  const local = getStoredLeads();
-  const updated = local.filter((l) => l.id !== leadId);
-  localStorage.setItem(LOCAL_LEADS_KEY, JSON.stringify(updated));
-
-  return { success: true, id: leadId };
 }
 
 function getStoredLeads() {

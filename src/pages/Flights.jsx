@@ -99,14 +99,6 @@ Please share the best flight options and quotes.`;
 
     openWhatsApp(message);
 
-    setSuccessData({
-      name: formData.name,
-      phone: formData.phone,
-      destination: `${formData.from} ➔ ${formData.to}`,
-      service: 'Flight Booking Enquiry (WhatsApp)'
-    });
-    setSuccessModalOpen(true);
-
     saveLead({
       sourcePage: 'Flights',
       enquiryType: 'Flight Booking Enquiry (WhatsApp)',
@@ -133,14 +125,6 @@ Please share the best flight options and quotes.`;
     setIsSubmitting(true);
     const isRound = tripType === 'round-trip' && formData.returnDate;
 
-    setSuccessData({
-      name: formData.name,
-      phone: formData.phone,
-      destination: `${formData.from} ➔ ${formData.to}`,
-      service: 'Flight Booking Enquiry'
-    });
-    setSuccessModalOpen(true);
-
     const payload = {
       sourcePage: 'Flights',
       enquiryType: 'Flight Booking Enquiry',
@@ -160,9 +144,32 @@ Please share the best flight options and quotes.`;
     };
 
     try {
-      await saveLead(payload);
+      const result = await saveLead(payload);
+      if (result && result.success) {
+        setSuccessData({
+          name: formData.name,
+          phone: formData.phone,
+          destination: `${formData.from} ➔ ${formData.to}`,
+          service: 'Flight Booking Enquiry'
+        });
+        setSuccessModalOpen(true);
+        // Reset form fields on confirmed Firestore success
+        setFormData({
+          from: '',
+          to: '',
+          departureDate: '',
+          returnDate: '',
+          travelers: 1,
+          name: '',
+          phone: '',
+          email: '',
+        });
+      } else {
+        alert(result?.error || 'Unable to submit your flight enquiry to Firestore. Please check your connection or call us directly.');
+      }
     } catch (err) {
-      console.warn('saveLead error:', err);
+      console.error('saveLead error:', err);
+      alert('Unable to submit your flight enquiry to Firestore. Please check your connection or call us directly.');
     } finally {
       setIsSubmitting(false);
     }

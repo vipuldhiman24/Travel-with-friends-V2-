@@ -53,8 +53,14 @@ export default function AdminLeads({ leads = [], onRefresh, selectedLead, setSel
 
   const handleStatusChange = async (leadId, newStatus) => {
     setUpdatingId(leadId);
-    await updateLeadStatus(leadId, newStatus);
+    const result = await updateLeadStatus(leadId, newStatus);
     setUpdatingId(null);
+
+    if (!result || !result.success) {
+      alert(`Failed to update status in Firestore: ${result?.error || 'Unknown error'}`);
+      return;
+    }
+
     if (selectedLead && selectedLead.id === leadId) {
       setSelectedLead((prev) => ({ ...prev, status: newStatus }));
     }
@@ -62,8 +68,14 @@ export default function AdminLeads({ leads = [], onRefresh, selectedLead, setSel
   };
 
   const handleDelete = async (leadId) => {
-    await deleteLead(leadId);
+    const result = await deleteLead(leadId);
     setConfirmDeleteId(null);
+
+    if (!result || !result.success) {
+      alert(`Failed to delete lead in Firestore: ${result?.error || 'Unknown error'}`);
+      return;
+    }
+
     if (selectedLead && selectedLead.id === leadId) {
       setSelectedLead(null);
     }

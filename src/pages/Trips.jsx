@@ -82,14 +82,6 @@ Please share availability and group discount details.`;
 
     openWhatsApp(message);
 
-    setSuccessData({
-      name: formData.name,
-      phone: formData.phone,
-      destination: pkg.location,
-      service: `${pkg.title} (WhatsApp)`
-    });
-    setSuccessModalOpen(true);
-
     saveLead({
       sourcePage: 'Trips',
       enquiryType: 'Package Detail Enquiry (WhatsApp)',
@@ -113,13 +105,6 @@ Please share availability and group discount details.`;
     if (!isFormValid || isSubmitting) return;
 
     setIsSubmitting(true);
-    setSuccessData({
-      name: formData.name,
-      phone: formData.phone,
-      destination: pkg.location,
-      service: pkg.title
-    });
-    setSuccessModalOpen(true);
 
     const payload = {
       sourcePage: 'Trips',
@@ -139,9 +124,30 @@ Please share availability and group discount details.`;
     };
 
     try {
-      await saveLead(payload);
+      const result = await saveLead(payload);
+      if (result && result.success) {
+        setSuccessData({
+          name: formData.name,
+          phone: formData.phone,
+          destination: pkg.location,
+          service: pkg.title
+        });
+        setSuccessModalOpen(true);
+        // Reset form fields on confirmed Firestore success
+        setFormData({
+          name: '',
+          phone: '',
+          email: '',
+          travelDate: '',
+          travelers: 2,
+          notes: '',
+        });
+      } else {
+        alert(result?.error || 'Unable to submit your package enquiry to Firestore. Please check your connection or call us directly.');
+      }
     } catch (err) {
-      console.warn('saveLead error:', err);
+      console.error('saveLead error:', err);
+      alert('Unable to submit your package enquiry to Firestore. Please check your connection or call us directly.');
     } finally {
       setIsSubmitting(false);
     }
