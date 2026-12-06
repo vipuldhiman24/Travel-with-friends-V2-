@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
 import WhyChooseUs from '../components/WhyChooseUs';
 import PromoBanner from '../components/PromoBanner';
-import { openWhatsAppQuick, PHONE_NUMBER } from '../utils/whatsapp';
+import { openWhatsAppQuick, PHONE_NUMBER, WHATSAPP_NUMBER } from '../utils/whatsapp';
 
 export default function Contact() {
   const structuredData = {
@@ -139,7 +139,7 @@ export default function Contact() {
                 <h3 className="text-lg font-bold text-text-main-light dark:text-text-main-dark mb-1">WhatsApp Chat</h3>
                 <p className="text-xs text-text-sec-light dark:text-text-sec-dark mb-3">Quick quotes & itinerary assistance.</p>
                 <a
-                  href="https://wa.me/919354962122?text=Hello%20Fly%20With%20Friends,%20I%20would%20like%20to%20enquire%20about%20travel%20services."
+                  href={`https://wa.me/${WHATSAPP_NUMBER}?text=Hello%20Fly%20With%20Friends,%20I%20would%20like%20to%20enquire%20about%20travel%20services.`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[#25D366] font-bold hover:underline inline-flex items-center gap-1.5"
